@@ -665,51 +665,27 @@ export class ImageField extends Field {
             .addClass('form-image-card-details')
             .appendTo(topSection);
 
-        let badgesRow = $('<div>')
-            .addClass('form-image-card-badges-row')
+        let titleRow = $('<div>')
+            .addClass('form-image-card-title-row')
             .appendTo(detailsEl);
 
-        let formatLabel = item.isSvg ? 'SVG · scalable' : (item.format || 'PNG');
         $('<span>')
-            .addClass('form-image-card-pill')
-            .text(formatLabel)
-            .appendTo(badgesRow);
-
-        let dimsLabel = item.icoSizes || ((item.width && item.height) ? `${item.width}×${item.height}` : '');
-        if (dimsLabel) {
-          $('<span>')
-              .addClass('form-image-card-pill')
-              .text(dimsLabel)
-              .appendTo(badgesRow);
-        }
+            .addClass('form-image-card-source')
+            .text(sourceLabel)
+            .appendTo(titleRow);
 
         if (index === 0) {
           $('<span>')
               .addClass('form-image-card-badge')
               .text('Best')
-              .appendTo(badgesRow);
+              .appendTo(titleRow);
         }
 
-        if (item.sizeStr) {
-          $('<div>')
-              .addClass('form-image-card-size-pill')
-              .text(item.sizeStr)
-              .appendTo(detailsEl);
-        }
-
+        let metaParts = [item.aspectRatioStr, item.sizeStr].filter(Boolean);
         $('<div>')
-            .addClass('form-image-card-source-pill')
-            .text(sourceLabel)
+            .addClass('form-image-card-meta-line')
+            .text(metaParts.join(' · '))
             .appendTo(detailsEl);
-
-        let actionsEl = $('<div>')
-            .addClass('form-image-card-actions')
-            .appendTo(topSection);
-
-        $('<span>')
-            .addClass('form-image-card-check')
-            .html('<i class="material-icons">check_circle</i>')
-            .appendTo(actionsEl);
 
         if (urlText) {
           $('<button>')
@@ -727,10 +703,10 @@ export class ImageField extends Field {
                   btn.html('<i class="material-icons">content_copy</i>').removeClass('is-copied');
                 }, 1200);
               })
-              .appendTo(actionsEl);
+              .appendTo(topSection);
 
           $('<div>')
-              .addClass('form-image-card-url-box')
+              .addClass('form-image-card-url-line')
               .text(urlText)
               .appendTo(card);
         }
@@ -835,7 +811,7 @@ export class ImageField extends Field {
 
     try {
       let engineUrl = `${FAVICON_ENGINE_URL}/?url=${encodeURIComponent(input)}`;
-      let res = await ImageField.fetchWithTimeout(engineUrl, {}, 12000);
+      let res = await ImageField.fetchWithTimeout(engineUrl, {}, 15000);
       if (res.ok) {
         let data = await res.json();
         if (data && Array.isArray(data.icons) && data.icons.length > 0) {

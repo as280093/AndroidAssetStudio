@@ -463,23 +463,25 @@ $formFieldSpacing: 24px;
       .form-image-result-card {
         flex-direction: column;
         align-items: stretch;
-        gap: 6px;
-        padding: 8px;
+        gap: 5px;
+        padding: 8px 10px;
 
         &.is-selected::after {
-          display: none;
+          top: 6px;
+          right: 6px;
         }
 
         .form-image-card-top {
           display: flex;
-          align-items: flex-start;
-          gap: 8px;
+          align-items: center;
+          gap: 10px;
           min-width: 0;
+          padding-right: 22px;
         }
 
         .form-image-card-thumb {
-          width: 48px;
-          height: 48px;
+          width: 40px;
+          height: 40px;
           margin-bottom: 0;
           flex-shrink: 0;
         }
@@ -489,129 +491,79 @@ $formFieldSpacing: 24px;
           min-width: 0;
           display: flex;
           flex-direction: column;
-          align-items: flex-start;
-          gap: 3px;
+          gap: 2px;
         }
 
-        .form-image-card-badges-row {
+        .form-image-card-title-row {
           display: flex;
-          flex-wrap: wrap;
           align-items: center;
-          gap: 4px;
+          gap: 6px;
+          min-width: 0;
         }
 
-        .form-image-card-pill {
-          font-size: 10px;
-          font-family: 'Roboto Mono', monospace;
-          color: $colorBlackSecondary;
-          background-color: material-color('grey', '100');
-          border: 1px solid rgba(0, 0, 0, 0.08);
-          padding: 1px 5px;
-          border-radius: 3px;
-          line-height: 14px;
-          white-space: nowrap;
-        }
-
-        .form-image-card-badge {
-          margin-top: 0;
-        }
-
-        .form-image-card-size-pill {
-          font-size: 10px;
-          font-family: 'Roboto Mono', monospace;
-          color: $colorBlackSecondary;
-          background-color: material-color('grey', '100');
-          border: 1px solid rgba(0, 0, 0, 0.08);
-          padding: 1px 5px;
-          border-radius: 3px;
-          line-height: 14px;
-        }
-
-        .form-image-card-source-pill {
-          font-size: 10px;
-          font-family: 'Roboto Mono', monospace;
+        .form-image-card-source {
+          font-size: 11.5px;
+          font-weight: 500;
           color: $colorBlackPrimary;
-          background-color: material-color('grey', '50');
-          border: 1px solid rgba(0, 0, 0, 0.08);
-          padding: 1px 5px;
-          border-radius: 3px;
-          line-height: 14px;
-          max-width: 100%;
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
         }
 
-        .form-image-card-actions {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 4px;
+        .form-image-card-badge {
+          margin-top: 0;
           flex-shrink: 0;
         }
 
-        .form-image-card-check {
-          color: rgba(0, 0, 0, 0.16);
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          width: 22px;
-          height: 22px;
-
-          i {
-            font-size: 18px;
-          }
-        }
-
-        &.is-selected .form-image-card-check {
-          color: $colorPrimary;
+        .form-image-card-meta-line {
+          font-size: 10.5px;
+          font-family: 'Roboto Mono', monospace;
+          color: $colorBlackSecondary;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
 
         .form-image-card-copy-btn {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          width: 24px;
-          height: 24px;
-          border: 1px solid rgba(0, 0, 0, 0.1);
+          width: 26px;
+          height: 26px;
+          border: 0;
           border-radius: 4px;
-          background: #fff;
-          color: $colorBlackSecondary;
+          background: transparent;
+          color: $colorBlackTertiary;
           cursor: pointer;
           padding: 0;
           outline: 0;
-          transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+          flex-shrink: 0;
+          transition: background-color .15s ease, color .15s ease;
 
           i {
-            font-size: 14px;
+            font-size: 15px;
           }
 
           &:hover {
-            background-color: material-color('grey', '100');
+            background-color: rgba(0, 0, 0, 0.06);
             color: $colorBlackPrimary;
-            border-color: rgba(0, 0, 0, 0.2);
           }
 
           &.is-copied {
             color: #2e7d32;
-            border-color: #2e7d32;
           }
         }
 
-        .form-image-card-url-box {
+        .form-image-card-url-line {
           font-size: 10px;
           font-family: 'Roboto Mono', monospace;
-          color: $colorBlackSecondary;
-          background-color: material-color('grey', '50');
-          border: 1px solid rgba(0, 0, 0, 0.08);
-          border-radius: 3px;
-          padding: 4px 6px;
+          color: $colorBlackTertiary;
           line-height: 13px;
-          word-break: break-all;
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
           overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          padding-top: 4px;
+          border-top: 1px solid rgba(0, 0, 0, 0.05);
         }
       }
     }

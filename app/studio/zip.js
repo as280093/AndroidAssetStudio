@@ -31,9 +31,13 @@ function loadOxipng() {
   if (!oxipngPromise) {
     let dynamicImport = new Function('u', 'return import(u)');
     oxipngPromise = Promise.race([
-      dynamicImport('https://cdn.jsdelivr.net/npm/@jsquash/oxipng/+esm'),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000))
-    ]).catch(() => null);
+      dynamicImport('https://esm.sh/@jsquash/oxipng@2.3.0'),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('oxipng load timeout (10000ms)')), 10000))
+    ]).catch(err => {
+      console.warn('Failed to load @jsquash/oxipng@2.3.0 from esm.sh; falling back to uncompressed PNG:', err);
+      oxipngPromise = null;
+      return null;
+    });
   }
   return oxipngPromise;
 }
@@ -83,12 +87,14 @@ class DownloadZipButton {
       if (mod && typeof mod.optimise === 'function') {
         oxipngOptimise = mod.optimise;
       }
-    } catch (e) {}
+    } catch (err) {
+      console.warn('Unexpected error initializing oxipng; falling back to uncompressed PNG:', err);
+    }
 
     let zip = new JSZip();
 
     try {
-      await Promise.all(this.fileSpecs_.map(async fileSpec => {
+      for (let fileSpec of this.fileSpecs_) {
         if (fileSpec.canvas) {
           let b64 = fileSpec.canvas.toDataURL().replace(/.*?;base64,/, '');
           if (oxipngOptimise) {
@@ -96,16 +102,21 @@ class DownloadZipButton {
               let rawBin = atob(b64);
               let rawBytes = new Uint8Array(rawBin.length);
               for (let i = 0; i < rawBin.length; i++) rawBytes[i] = rawBin.charCodeAt(i);
-              let optBuf = await oxipngOptimise(rawBytes.buffer, { level: 2 });
+              let optBuf = await oxipngOptimise(rawBytes.buffer, { level: 3 });
               zip.file(fileSpec.name, optBuf);
-              return;
-            } catch (e) {}
+            } catch (err) {
+              console.warn(`oxipng optimization failed for ${fileSpec.name}; using uncompressed PNG:`, err);
+              zip.file(fileSpec.name, b64, {base64: true});
+            }
+          } else {
+            zip.file(fileSpec.name, b64, {base64: true});
           }
-          zip.file(fileSpec.name, b64, {base64: true});
+          // Yield to keep the UI thread responsive while optimizing PNGs
+          await new Promise((r) => setTimeout(r, 0));
         } else {
           zip.file(fileSpec.name, fileSpec.textData);
         }
-      }));
+      }
 
       let blob = await zip.generateAsync({type: 'blob'});
       Util.downloadFile(blob, filename);
