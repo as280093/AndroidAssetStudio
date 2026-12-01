@@ -300,6 +300,11 @@ html[data-theme="dark"] {
       background-color: #333333;
       color: rgba(255, 255, 255, 0.7);
     }
+
+    .form-image-card-size,
+    .form-image-card-url {
+      color: rgba(255, 255, 255, 0.5);
+    }
   }
 
   .form-image-state-message {

@@ -463,6 +463,32 @@ $formFieldSpacing: 24px;
     border-radius: 2px;
     margin-top: 3px;
     line-height: 13px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .form-image-card-size {
+    font-size: 10px;
+    font-family: 'Roboto Mono', monospace;
+    color: $colorBlackTertiary;
+    margin-top: 2px;
+    line-height: 12px;
+  }
+
+  .form-image-card-url {
+    font-size: 9px;
+    font-family: 'Roboto Mono', monospace;
+    color: $colorBlackTertiary;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+    margin-top: 2px;
+    line-height: 12px;
+    opacity: 0.8;
   }
 }
 
