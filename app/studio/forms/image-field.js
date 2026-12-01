@@ -34,6 +34,7 @@ import {CLIPART_NAMES} from './image-field-clipart';
 const WEB_FONTS_API_KEY = 'AIzaSyCzONJUtzxRRszF7MyNLE_qGE8fsmwaNRk';
 const WEB_FONTS_API_URL = `https://www.googleapis.com/webfonts/v1/webfonts?key=${WEB_FONTS_API_KEY}&fields=items(family)`;
 const WEB_FONTS_CACHE_TIME = 60 * 60 * 1000; // 1 hour
+const FAVICON_ENGINE_URL = 'https://asset-studio-favicons.pixelman.workers.dev';
 
 
 /**
@@ -649,91 +650,109 @@ export class ImageField extends Field {
       return;
     }
 
-    let origin = parsedUrl.origin;
     let hostname = parsedUrl.hostname;
 
     this.renderImageLoadingState_(hostname);
 
     let isDirectImage = /\.(png|jpe?g|svg|webp|ico|gif)(\?.*)?$/i.test(parsedUrl.pathname);
-    let candidateList = [];
-    let htmlFound = false;
 
     if (isDirectImage) {
       let name = parsedUrl.pathname.split('/').pop() || 'Direct Image';
-      candidateList.push({ name, source: 'Direct URL', url: input });
-    } else {
-      let htmlText = await ImageField.fetchTextViaProxies(input);
-      if (htmlText) {
-        htmlFound = true;
-        let headIcons = ImageField.parseHtmlHead(htmlText, input);
-        let manifestItems = headIcons.filter(hi => hi.type === 'manifest');
-        let nonManifestItems = headIcons.filter(hi => hi.type !== 'manifest');
-        candidateList.push(...nonManifestItems);
-
-        if (manifestItems.length > 0) {
-          let manifestResults = await Promise.all(
-            manifestItems.map(mi =>
-              ImageField.fetchTextViaProxies(mi.url).then(t => t ? ImageField.parseManifestJson(t, mi.url) : [])
-            )
-          );
-          manifestResults.forEach(r => candidateList.push(...r));
+      ImageField.processCandidateUrls([{ name, source: 'Direct URL', url: input }]).then(loadedImages => {
+        if (!loadedImages || loadedImages.length === 0) {
+          this.renderImageErrorState_(`Could not load image from ${hostname}.`);
+          return;
         }
-      }
-
-      // Always include root /favicon.ico (preferProxy avoids CORS console errors on cross-origin /favicon.ico)
-      candidateList.push({
-        name: '/favicon.ico',
-        source: '/favicon.ico',
-        url: `${origin}/favicon.ico`,
-        type: 'favicon-ico',
-        preferProxy: origin !== location.origin
+        this.fetchedImages_ = loadedImages;
+        this.renderImageGrid_(loadedImages);
+        this.selectFetchedImage_(loadedImages[0]);
+      }).catch(err => {
+        this.renderImageErrorState_(err.message || 'Error loading image.');
       });
+      return;
     }
 
-    // Deduplicate URLs and cap at 16 icons
-    let seenUrls = new Set();
-    let uniqueCandidates = [];
-    for (let c of candidateList) {
-      if (!c.url || seenUrls.has(c.url)) continue;
-      seenUrls.add(c.url);
-      uniqueCandidates.push(c);
-      if (uniqueCandidates.length >= 16) break;
-    }
-
-    ImageField.processCandidateUrls(uniqueCandidates).then(async loadedImages => {
-      // Only fall back to Google Icons if no declared icons were found (or HTML scraping failed)
-      if (!isDirectImage && (!loadedImages || loadedImages.length === 0 || !htmlFound)) {
-        let googleFallback = await ImageField.processCandidateUrls([{
-          name: 'Google Icons',
-          source: 'Google Icons',
-          url: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=256`,
-          type: 'google-s2',
-          preferProxy: true
-        }]);
-        if (googleFallback && googleFallback.length > 0) {
-          let existingUris = new Set((loadedImages || []).map(i => i.uri));
-          googleFallback.forEach(g => {
-            if (!existingUris.has(g.uri)) {
-              loadedImages = (loadedImages || []).concat([g]);
+    try {
+      let engineUrl = `${FAVICON_ENGINE_URL}/?url=${encodeURIComponent(input)}`;
+      let res = await ImageField.fetchWithTimeout(engineUrl, {}, 12000);
+      if (res.ok) {
+        let data = await res.json();
+        if (data && Array.isArray(data.icons) && data.icons.length > 0) {
+          let loadedImages = await Promise.all(data.icons.map(async icon => {
+            let dataUri = icon.dataUri;
+            if (!dataUri && icon.proxyUrl) {
+              let fetched = await ImageField.fetchAsDataUri(icon.proxyUrl, false);
+              if (fetched) dataUri = fetched.dataUri;
             }
-          });
+            if (!dataUri) return null;
+
+            let format = icon.format || 'PNG';
+            let isSvg = format === 'SVG' || dataUri.startsWith('data:image/svg+xml');
+            let width = icon.width || 0;
+            let height = icon.height || 0;
+
+            if (!width || !height) {
+              try {
+                let img = await Util.loadImageFromUri(dataUri);
+                width = width || img.naturalWidth || 0;
+                height = height || img.naturalHeight || 0;
+              } catch (e) {}
+            }
+
+            if (!isSvg && (width < 16 || height < 16)) return null;
+
+            let aspectRatioStr = isSvg
+              ? (width && height ? `SVG · ${width}×${height}` : 'SVG · scalable')
+              : (icon.icoSizes ? `ICO · ${icon.icoSizes}` : `${format} · ${width}×${height}`);
+
+            let qualityScore = ImageField.computeQualityScore(width, height, isSvg);
+
+            return {
+              name: icon.source || 'Icon',
+              source: icon.source || 'Icon',
+              url: icon.url,
+              uri: dataUri,
+              isSvg,
+              format,
+              width,
+              height,
+              sizeBytes: icon.sizeBytes || 0,
+              sizeStr: ImageField.formatBytes(icon.sizeBytes || 0),
+              aspectRatioStr,
+              qualityScore
+            };
+          }));
+
+          loadedImages = loadedImages.filter(Boolean);
+          if (loadedImages.length > 0) {
+            loadedImages.sort((a, b) => b.qualityScore - a.qualityScore);
+            this.fetchedImages_ = loadedImages;
+            this.renderImageGrid_(loadedImages);
+            this.selectFetchedImage_(loadedImages[0]);
+            return;
+          }
         }
       }
+    } catch (e) {}
 
-      if (!loadedImages || loadedImages.length === 0) {
-        this.renderImageErrorState_(`No icons or images could be retrieved from ${hostname}.`);
+    // Fallback: Google Icons only
+    try {
+      let googleFallback = await ImageField.processCandidateUrls([{
+        name: 'Google Icons',
+        source: 'Google Icons',
+        url: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=256`,
+        type: 'google-s2',
+        preferProxy: true
+      }]);
+      if (googleFallback && googleFallback.length > 0) {
+        this.fetchedImages_ = googleFallback;
+        this.renderImageGrid_(googleFallback);
+        this.selectFetchedImage_(googleFallback[0]);
         return;
       }
+    } catch (e) {}
 
-      // Sort by highest quality first
-      loadedImages.sort((a, b) => b.qualityScore - a.qualityScore);
-
-      this.fetchedImages_ = loadedImages;
-      this.renderImageGrid_(loadedImages);
-      this.selectFetchedImage_(loadedImages[0]);
-    }).catch(err => {
-      this.renderImageErrorState_(err.message || 'Error processing images.');
-    });
+    this.renderImageErrorState_(`No icons could be retrieved from ${hostname}.`);
   }
 
   loadGoogleWebFontsList_() {
