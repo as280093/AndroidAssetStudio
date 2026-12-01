@@ -8,31 +8,31 @@ workbox.clientsClaim();
 workbox.precaching.precacheAndRoute([
   {
     "url": "icons-actionbar.html",
-    "revision": "55cc6883077e03c9867fe6656ae74a86"
+    "revision": "89db02068f82f86014518d9eb06bd305"
   },
   {
     "url": "icons-app-shortcut.html",
-    "revision": "d382daf2fa291e5e26c3c9ae5144ce0f"
+    "revision": "878b97ddfce43335fce0ff88c4933169"
   },
   {
     "url": "icons-generic.html",
-    "revision": "5bf74e09df4b8a50f511ec2237950721"
+    "revision": "e5ba645f5bbabf8f1abe0196dfcc66c2"
   },
   {
     "url": "icons-launcher.html",
-    "revision": "67b61b2aabbf3fb069eb6716edf5af11"
+    "revision": "ab625fa9d72fe7655024c477b85213e1"
   },
   {
     "url": "icons-notification.html",
-    "revision": "43dddcdcbc08753a3d42fba4b6e7d134"
+    "revision": "8e4119573777c2b643a07bdd1558c589"
   },
   {
     "url": "index.html",
-    "revision": "82eda1cf9c9c0ed2d2ab09a49bf0781a"
+    "revision": "f03426f55a988c2767c8561195341c3f"
   },
   {
     "url": "nine-patches.html",
-    "revision": "0b3cbac89e6cb56712e2644bfd028d17"
+    "revision": "7ca22f2e9c047455d6688f362ba96ff0"
   },
   {
     "url": "res/generator-thumbs/icon-animator.svg",
@@ -64,7 +64,7 @@ workbox.precaching.precacheAndRoute([
   },
   {
     "url": "app.js",
-    "revision": "41c17daaf3cd2827ad6cec9054b90526"
+    "revision": "2ecb74215e8ed6d5d0d95ff5185d9e63"
   },
   {
     "url": "bg-color-suggester.js",
@@ -88,7 +88,7 @@ workbox.precaching.precacheAndRoute([
   },
   {
     "url": "app.css",
-    "revision": "5c91ebdb3d021fda909b1ceddadbd15c"
+    "revision": "e688053b42f0e0d988abd6c81675c841"
   }
 ]);
 
