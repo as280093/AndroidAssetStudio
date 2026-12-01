@@ -276,7 +276,7 @@ html[data-theme="dark"] {
     }
 
     .form-image-drop-hint {
-      color: rgba(255, 255, 255, 0.45);
+      color: rgba(255, 255, 255, 0.68);
       font-size: 11px;
       user-select: none;
     }
@@ -329,9 +329,8 @@ html[data-theme="dark"] {
       color: rgba(255, 255, 255, 0.7);
     }
 
-    .form-image-card-size,
-    .form-image-card-url {
-      color: rgba(255, 255, 255, 0.5);
+    .form-image-card-size {
+      color: #b0b8c4;
     }
 
     .form-image-card-badge {
@@ -340,24 +339,27 @@ html[data-theme="dark"] {
     }
 
     .form-image-card-source {
-      color: #e8eaed !important;
+      color: #f1f3f4 !important;
     }
 
     .form-image-card-meta-line {
-      color: rgba(255, 255, 255, 0.6) !important;
+      color: #b8c0cc !important;
+    }
+
+    .form-image-card-url-row {
+      border-top-color: rgba(255, 255, 255, 0.08) !important;
     }
 
     .form-image-card-url-line {
-      color: rgba(255, 255, 255, 0.45) !important;
-      border-top-color: rgba(255, 255, 255, 0.06) !important;
+      color: #a3abb8 !important;
     }
 
     .form-image-card-copy-btn {
       background-color: transparent !important;
-      color: rgba(255, 255, 255, 0.55) !important;
+      color: #b0b8c4 !important;
 
       &:hover {
-        background-color: rgba(255, 255, 255, 0.08) !important;
+        background-color: rgba(255, 255, 255, 0.1) !important;
         color: #ffffff !important;
       }
 
@@ -397,12 +399,12 @@ html[data-theme="dark"] {
   .form-image-footer {
     background-color: #242424;
     box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.4);
+    color: rgba(255, 255, 255, 0.72);
   }
 
   .form-image-bg-selector {
     .bg-selector-label {
-      color: rgba(255, 255, 255, 0.54);
+      color: rgba(255, 255, 255, 0.72);
     }
 
     .bg-swatch {

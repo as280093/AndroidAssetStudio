@@ -688,9 +688,18 @@ export class ImageField extends Field {
             .appendTo(detailsEl);
 
         if (urlText) {
+          let urlRow = $('<div>')
+              .addClass('form-image-card-url-row')
+              .appendTo(card);
+
+          $('<div>')
+              .addClass('form-image-card-url-line')
+              .text(urlText)
+              .appendTo(urlRow);
+
           $('<button>')
               .addClass('form-image-card-copy-btn')
-              .attr({ type: 'button', title: 'Copy URL' })
+              .attr({ type: 'button', title: 'Copy URL', 'aria-label': 'Copy icon URL' })
               .html('<i class="material-icons">content_copy</i>')
               .click(ev => {
                 ev.stopPropagation();
@@ -703,12 +712,7 @@ export class ImageField extends Field {
                   btn.html('<i class="material-icons">content_copy</i>').removeClass('is-copied');
                 }, 1200);
               })
-              .appendTo(topSection);
-
-          $('<div>')
-              .addClass('form-image-card-url-line')
-              .text(urlText)
-              .appendTo(card);
+              .appendTo(urlRow);
         }
       } else {
         $('<div>')

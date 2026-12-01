@@ -387,7 +387,7 @@ $formFieldSpacing: 24px;
 
   .form-image-drop-hint {
     font-size: 11px;
-    color: $colorBlackTertiary;
+    color: #5f6368;
     user-select: none;
   }
 
@@ -457,14 +457,17 @@ $formFieldSpacing: 24px;
     padding: 10px;
 
     &.is-card-view {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 6px;
 
       .form-image-result-card {
         flex-direction: column;
         align-items: stretch;
-        gap: 5px;
+        gap: 6px;
         padding: 8px 10px;
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
 
         &.is-selected::after {
           top: 6px;
@@ -476,7 +479,7 @@ $formFieldSpacing: 24px;
           align-items: center;
           gap: 10px;
           min-width: 0;
-          padding-right: 22px;
+          padding-right: 24px;
         }
 
         .form-image-card-thumb {
@@ -502,9 +505,9 @@ $formFieldSpacing: 24px;
         }
 
         .form-image-card-source {
-          font-size: 11.5px;
+          font-size: 12px;
           font-weight: 500;
-          color: $colorBlackPrimary;
+          color: #202124;
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
@@ -516,24 +519,45 @@ $formFieldSpacing: 24px;
         }
 
         .form-image-card-meta-line {
-          font-size: 10.5px;
+          font-size: 11px;
           font-family: 'Roboto Mono', monospace;
-          color: $colorBlackSecondary;
+          color: #5f6368;
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
+        }
+
+        .form-image-card-url-row {
+          display: flex;
+          align-items: flex-start;
+          gap: 6px;
+          min-width: 0;
+          padding-top: 5px;
+          border-top: 1px solid rgba(0, 0, 0, 0.08);
+        }
+
+        .form-image-card-url-line {
+          flex: 1;
+          min-width: 0;
+          font-size: 10.5px;
+          font-family: 'Roboto Mono', monospace;
+          color: #5f6368;
+          line-height: 14px;
+          white-space: normal;
+          word-break: break-all;
+          overflow-wrap: anywhere;
         }
 
         .form-image-card-copy-btn {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          width: 26px;
-          height: 26px;
+          width: 24px;
+          height: 24px;
           border: 0;
           border-radius: 4px;
           background: transparent;
-          color: $colorBlackTertiary;
+          color: #5f6368;
           cursor: pointer;
           padding: 0;
           outline: 0;
@@ -545,25 +569,13 @@ $formFieldSpacing: 24px;
           }
 
           &:hover {
-            background-color: rgba(0, 0, 0, 0.06);
-            color: $colorBlackPrimary;
+            background-color: rgba(0, 0, 0, 0.08);
+            color: #202124;
           }
 
           &.is-copied {
-            color: #2e7d32;
+            color: #1e7e34;
           }
-        }
-
-        .form-image-card-url-line {
-          font-size: 10px;
-          font-family: 'Roboto Mono', monospace;
-          color: $colorBlackTertiary;
-          line-height: 13px;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          padding-top: 4px;
-          border-top: 1px solid rgba(0, 0, 0, 0.05);
         }
       }
     }
@@ -670,7 +682,7 @@ $formFieldSpacing: 24px;
   .form-image-card-size {
     font-size: 10px;
     font-family: 'Roboto Mono', monospace;
-    color: $colorBlackTertiary;
+    color: #5f6368;
     margin-top: 2px;
     line-height: 12px;
   }
@@ -764,7 +776,7 @@ $formFieldSpacing: 24px;
   font-size: 11px;
   line-height: 14px;
   padding: 6px 10px;
-  color: $colorBlackTertiary;
+  color: #5f6368;
   box-shadow: 0 -1px 0 $thinBorderColor;
   background-color: #fff;
   display: flex;
@@ -780,7 +792,7 @@ $formFieldSpacing: 24px;
 .form-image-bg-selector {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
 
   .bg-selector-label {
     font-size: 10px;
