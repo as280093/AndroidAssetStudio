@@ -26,6 +26,18 @@ export const Zip = {
 };
 
 
+let oxipngPromise = null;
+function loadOxipng() {
+  if (!oxipngPromise) {
+    let dynamicImport = new Function('u', 'return import(u)');
+    oxipngPromise = Promise.race([
+      dynamicImport('https://cdn.jsdelivr.net/npm/@jsquash/oxipng/+esm'),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000))
+    ]).catch(() => null);
+  }
+  return oxipngPromise;
+}
+
 class DownloadZipButton {
   constructor(element, options) {
     this.fileSpecs_ = [];
@@ -67,11 +79,7 @@ class DownloadZipButton {
 
     let oxipngOptimise = null;
     try {
-      let dynamicImport = new Function('u', 'return import(u)');
-      let mod = await Promise.race([
-        dynamicImport('https://esm.sh/@jsquash/oxipng@2.1.1'),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))
-      ]);
+      let mod = await loadOxipng();
       if (mod && typeof mod.optimise === 'function') {
         oxipngOptimise = mod.optimise;
       }
