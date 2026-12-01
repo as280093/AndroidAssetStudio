@@ -435,6 +435,7 @@ $formFieldSpacing: 24px;
 .form-image-results-container {
   height: 290px;
   overflow-y: scroll;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   box-sizing: border-box;
   background-color: #fafafa;
@@ -460,90 +461,157 @@ $formFieldSpacing: 24px;
       gap: 6px;
 
       .form-image-result-card {
-        flex-direction: row;
-        align-items: center;
-        gap: 10px;
-        padding: 8px 10px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: 8px;
+
+        &.is-selected::after {
+          display: none;
+        }
+
+        .form-image-card-top {
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+          min-width: 0;
+        }
 
         .form-image-card-thumb {
-          width: 44px;
-          height: 44px;
+          width: 48px;
+          height: 48px;
           margin-bottom: 0;
           flex-shrink: 0;
         }
 
-        .form-image-card-info {
+        .form-image-card-details {
           flex: 1;
           min-width: 0;
           display: flex;
           flex-direction: column;
+          align-items: flex-start;
           gap: 3px;
         }
 
-        .form-image-card-top-row {
+        .form-image-card-badges-row {
           display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 6px;
-        }
-
-        .form-image-card-name {
-          text-align: left;
-          font-size: 11px;
-          font-weight: 600;
-        }
-
-        .form-image-card-meta-row {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-        }
-
-        .form-image-card-ratio,
-        .form-image-card-size {
-          margin-top: 0;
-        }
-
-        .form-image-card-url-row {
-          display: flex;
+          flex-wrap: wrap;
           align-items: center;
           gap: 4px;
-          min-width: 0;
         }
 
-        .form-image-card-url {
-          text-align: left;
+        .form-image-card-pill {
+          font-size: 10px;
+          font-family: 'Roboto Mono', monospace;
+          color: $colorBlackSecondary;
+          background-color: material-color('grey', '100');
+          border: 1px solid rgba(0, 0, 0, 0.08);
+          padding: 1px 5px;
+          border-radius: 3px;
+          line-height: 14px;
+          white-space: nowrap;
+        }
+
+        .form-image-card-badge {
           margin-top: 0;
-          flex: 1;
+        }
+
+        .form-image-card-size-pill {
+          font-size: 10px;
+          font-family: 'Roboto Mono', monospace;
+          color: $colorBlackSecondary;
+          background-color: material-color('grey', '100');
+          border: 1px solid rgba(0, 0, 0, 0.08);
+          padding: 1px 5px;
+          border-radius: 3px;
+          line-height: 14px;
+        }
+
+        .form-image-card-source-pill {
+          font-size: 10px;
+          font-family: 'Roboto Mono', monospace;
+          color: $colorBlackPrimary;
+          background-color: material-color('grey', '50');
+          border: 1px solid rgba(0, 0, 0, 0.08);
+          padding: 1px 5px;
+          border-radius: 3px;
+          line-height: 14px;
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .form-image-card-actions {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 4px;
+          flex-shrink: 0;
+        }
+
+        .form-image-card-check {
+          color: rgba(0, 0, 0, 0.16);
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 22px;
+          height: 22px;
+
+          i {
+            font-size: 18px;
+          }
+        }
+
+        &.is-selected .form-image-card-check {
+          color: $colorPrimary;
         }
 
         .form-image-card-copy-btn {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          width: 20px;
-          height: 20px;
-          border: 0;
-          border-radius: 3px;
-          background: transparent;
-          color: $colorBlackTertiary;
+          width: 24px;
+          height: 24px;
+          border: 1px solid rgba(0, 0, 0, 0.1);
+          border-radius: 4px;
+          background: #fff;
+          color: $colorBlackSecondary;
           cursor: pointer;
           padding: 0;
-          flex-shrink: 0;
-          transition: background-color .15s ease, color .15s ease;
+          outline: 0;
+          transition: background-color .15s ease, color .15s ease, border-color .15s ease;
 
           i {
-            font-size: 13px;
+            font-size: 14px;
           }
 
           &:hover {
-            background-color: rgba(0, 0, 0, 0.08);
+            background-color: material-color('grey', '100');
             color: $colorBlackPrimary;
+            border-color: rgba(0, 0, 0, 0.2);
           }
 
           &.is-copied {
             color: #2e7d32;
+            border-color: #2e7d32;
           }
+        }
+
+        .form-image-card-url-box {
+          font-size: 10px;
+          font-family: 'Roboto Mono', monospace;
+          color: $colorBlackSecondary;
+          background-color: material-color('grey', '50');
+          border: 1px solid rgba(0, 0, 0, 0.08);
+          border-radius: 3px;
+          padding: 4px 6px;
+          line-height: 13px;
+          word-break: break-all;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
         }
       }
     }

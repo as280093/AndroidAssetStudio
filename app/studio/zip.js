@@ -56,7 +56,7 @@ class DownloadZipButton {
     }
   }
 
-  generateAndDownloadZipFile_() {
+  async generateAndDownloadZipFile_() {
     let filename = this.zipFilename_ || 'output.zip';
     if (!this.fileSpecs_.length) {
       return;
@@ -65,24 +65,47 @@ class DownloadZipButton {
     this.isGenerating_ = true;
     this.updateUI_();
 
+    let oxipngOptimise = null;
+    try {
+      let dynamicImport = new Function('u', 'return import(u)');
+      let mod = await Promise.race([
+        dynamicImport('https://esm.sh/@jsquash/oxipng@2.1.1'),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))
+      ]);
+      if (mod && typeof mod.optimise === 'function') {
+        oxipngOptimise = mod.optimise;
+      }
+    } catch (e) {}
+
     let zip = new JSZip();
 
-    this.fileSpecs_.forEach(fileSpec => {
-      if (fileSpec.canvas) {
-        zip.file(fileSpec.name, fileSpec.canvas.toDataURL().replace(/.*?;base64,/, ''), {base64: true});
-      } else {
-        zip.file(fileSpec.name, fileSpec.textData);
-      }
-    });
+    try {
+      await Promise.all(this.fileSpecs_.map(async fileSpec => {
+        if (fileSpec.canvas) {
+          let b64 = fileSpec.canvas.toDataURL().replace(/.*?;base64,/, '');
+          if (oxipngOptimise) {
+            try {
+              let rawBin = atob(b64);
+              let rawBytes = new Uint8Array(rawBin.length);
+              for (let i = 0; i < rawBin.length; i++) rawBytes[i] = rawBin.charCodeAt(i);
+              let optBuf = await oxipngOptimise(rawBytes.buffer, { level: 2 });
+              zip.file(fileSpec.name, optBuf);
+              return;
+            } catch (e) {}
+          }
+          zip.file(fileSpec.name, b64, {base64: true});
+        } else {
+          zip.file(fileSpec.name, fileSpec.textData);
+        }
+      }));
 
-    zip.generateAsync({type: 'blob'}).then(blob => {
+      let blob = await zip.generateAsync({type: 'blob'});
       Util.downloadFile(blob, filename);
-      this.isGenerating_ = false;
-      this.updateUI_();
-    }).catch(error => {
+    } catch (error) {
       console.error(error);
+    } finally {
       this.isGenerating_ = false;
       this.updateUI_();
-    });
+    }
   }
 }

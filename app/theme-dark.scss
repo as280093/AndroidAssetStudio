@@ -340,16 +340,37 @@ html[data-theme="dark"] {
     }
 
     .form-image-card-copy-btn {
-      color: rgba(255, 255, 255, 0.5);
+      background-color: #2c2c2c !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
+      color: rgba(255, 255, 255, 0.72) !important;
 
       &:hover {
-        background-color: rgba(255, 255, 255, 0.1);
-        color: #ffffff;
+        background-color: #383838 !important;
+        border-color: rgba(255, 255, 255, 0.28) !important;
+        color: #ffffff !important;
       }
 
       &.is-copied {
-        color: #81c784;
+        color: #81c784 !important;
+        border-color: #81c784 !important;
       }
+    }
+
+    .form-image-card-pill,
+    .form-image-card-size-pill,
+    .form-image-card-source-pill,
+    .form-image-card-url-box {
+      background-color: #1f1f1f !important;
+      border-color: rgba(255, 255, 255, 0.1) !important;
+      color: rgba(255, 255, 255, 0.78) !important;
+    }
+
+    .form-image-card-check {
+      color: rgba(255, 255, 255, 0.2) !important;
+    }
+
+    &.is-selected .form-image-card-check {
+      color: #64b5f6 !important;
     }
   }
 

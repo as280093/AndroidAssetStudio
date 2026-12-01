@@ -655,52 +655,63 @@ export class ImageField extends Field {
           .appendTo(thumb);
 
       if (isCardView) {
-        let infoEl = $('<div>')
-            .addClass('form-image-card-info')
+        let topSection = $('<div>')
+            .addClass('form-image-card-top')
             .appendTo(card);
 
-        let topRow = $('<div>')
-            .addClass('form-image-card-top-row')
-            .appendTo(infoEl);
+        topSection.append(thumb);
 
-        $('<div>')
-            .addClass('form-image-card-name')
-            .text(sourceLabel)
-            .appendTo(topRow);
+        let detailsEl = $('<div>')
+            .addClass('form-image-card-details')
+            .appendTo(topSection);
+
+        let badgesRow = $('<div>')
+            .addClass('form-image-card-badges-row')
+            .appendTo(detailsEl);
+
+        let formatLabel = item.isSvg ? 'SVG · scalable' : (item.format || 'PNG');
+        $('<span>')
+            .addClass('form-image-card-pill')
+            .text(formatLabel)
+            .appendTo(badgesRow);
+
+        let dimsLabel = item.icoSizes || ((item.width && item.height) ? `${item.width}×${item.height}` : '');
+        if (dimsLabel) {
+          $('<span>')
+              .addClass('form-image-card-pill')
+              .text(dimsLabel)
+              .appendTo(badgesRow);
+        }
 
         if (index === 0) {
           $('<span>')
               .addClass('form-image-card-badge')
               .text('Best')
-              .appendTo(topRow);
+              .appendTo(badgesRow);
         }
-
-        let metaRow = $('<div>')
-            .addClass('form-image-card-meta-row')
-            .appendTo(infoEl);
-
-        $('<span>')
-            .addClass('form-image-card-ratio')
-            .text(item.aspectRatioStr)
-            .appendTo(metaRow);
 
         if (item.sizeStr) {
-          $('<span>')
-              .addClass('form-image-card-size')
+          $('<div>')
+              .addClass('form-image-card-size-pill')
               .text(item.sizeStr)
-              .appendTo(metaRow);
+              .appendTo(detailsEl);
         }
 
-        if (shortUrl) {
-          let urlRow = $('<div>')
-              .addClass('form-image-card-url-row')
-              .appendTo(infoEl);
+        $('<div>')
+            .addClass('form-image-card-source-pill')
+            .text(sourceLabel)
+            .appendTo(detailsEl);
 
-          $('<span>')
-              .addClass('form-image-card-url')
-              .text(shortUrl)
-              .appendTo(urlRow);
+        let actionsEl = $('<div>')
+            .addClass('form-image-card-actions')
+            .appendTo(topSection);
 
+        $('<span>')
+            .addClass('form-image-card-check')
+            .html('<i class="material-icons">check_circle</i>')
+            .appendTo(actionsEl);
+
+        if (urlText) {
           $('<button>')
               .addClass('form-image-card-copy-btn')
               .attr({ type: 'button', title: 'Copy URL' })
@@ -716,7 +727,12 @@ export class ImageField extends Field {
                   btn.html('<i class="material-icons">content_copy</i>').removeClass('is-copied');
                 }, 1200);
               })
-              .appendTo(urlRow);
+              .appendTo(actionsEl);
+
+          $('<div>')
+              .addClass('form-image-card-url-box')
+              .text(urlText)
+              .appendTo(card);
         }
       } else {
         $('<div>')
