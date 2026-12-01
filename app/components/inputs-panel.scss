@@ -253,7 +253,7 @@ $formFieldSpacing: 24px;
     font-size: 13px;
     line-height: 20px;
     border: 0;
-    padding: 9px 40px 9px 38px;
+    padding: 9px 68px 9px 38px;
     outline: 0;
     background: transparent;
     font-family: Roboto, sans-serif;
@@ -261,6 +261,45 @@ $formFieldSpacing: 24px;
     &::placeholder {
       color: $colorBlackTertiary;
     }
+  }
+
+  .form-image-url-clear-btn {
+    position: absolute;
+    right: 36px;
+    top: 50%;
+    transform: translateY(-50%) scale(0.55) rotate(-90deg);
+    opacity: 0;
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    background: transparent;
+    border-radius: 50%;
+    cursor: pointer;
+    color: $colorBlackTertiary;
+    outline: 0;
+    transition: opacity .18s cubic-bezier(0.4, 0, 0.2, 1),
+                transform .2s cubic-bezier(0.4, 0, 0.2, 1),
+                background-color .15s ease,
+                color .15s ease;
+
+    i {
+      font-size: 16px;
+    }
+
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.06);
+      color: $colorBlackPrimary;
+    }
+  }
+
+  &.has-value .form-image-url-clear-btn {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(-50%) scale(1) rotate(0deg);
   }
 
   .form-image-url-search-btn {
@@ -310,6 +349,12 @@ $formFieldSpacing: 24px;
   border-bottom: 1px solid $thinBorderColor;
   gap: 8px;
 
+  .form-image-toolbar-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
   .form-image-upload-btn {
     display: inline-flex;
     align-items: center;
@@ -345,6 +390,46 @@ $formFieldSpacing: 24px;
     color: $colorBlackTertiary;
     user-select: none;
   }
+
+  .form-image-view-toggle {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.04);
+    border: 1px solid $thinBorderColor;
+    border-radius: 4px;
+    padding: 2px;
+    gap: 2px;
+
+    .view-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 22px;
+      border: 0;
+      border-radius: 3px;
+      background: transparent;
+      color: $colorBlackTertiary;
+      cursor: pointer;
+      padding: 0;
+      outline: 0;
+      transition: all .15s ease;
+
+      i {
+        font-size: 16px;
+      }
+
+      &:hover {
+        color: $colorBlackPrimary;
+      }
+
+      &.is-active {
+        background: #fff;
+        color: $colorPrimary;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+      }
+    }
+  }
 }
 
 .form-image-results-container {
@@ -369,6 +454,99 @@ $formFieldSpacing: 24px;
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
     gap: 8px;
     padding: 10px;
+
+    &.is-card-view {
+      grid-template-columns: 1fr;
+      gap: 6px;
+
+      .form-image-result-card {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+
+        .form-image-card-thumb {
+          width: 44px;
+          height: 44px;
+          margin-bottom: 0;
+          flex-shrink: 0;
+        }
+
+        .form-image-card-info {
+          flex: 1;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+        }
+
+        .form-image-card-top-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 6px;
+        }
+
+        .form-image-card-name {
+          text-align: left;
+          font-size: 11px;
+          font-weight: 600;
+        }
+
+        .form-image-card-meta-row {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .form-image-card-ratio,
+        .form-image-card-size {
+          margin-top: 0;
+        }
+
+        .form-image-card-url-row {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          min-width: 0;
+        }
+
+        .form-image-card-url {
+          text-align: left;
+          margin-top: 0;
+          flex: 1;
+        }
+
+        .form-image-card-copy-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 20px;
+          height: 20px;
+          border: 0;
+          border-radius: 3px;
+          background: transparent;
+          color: $colorBlackTertiary;
+          cursor: pointer;
+          padding: 0;
+          flex-shrink: 0;
+          transition: background-color .15s ease, color .15s ease;
+
+          i {
+            font-size: 13px;
+          }
+
+          &:hover {
+            background-color: rgba(0, 0, 0, 0.08);
+            color: $colorBlackPrimary;
+          }
+
+          &.is-copied {
+            color: #2e7d32;
+          }
+        }
+      }
+    }
   }
 }
 
@@ -477,18 +655,18 @@ $formFieldSpacing: 24px;
     line-height: 12px;
   }
 
-  .form-image-card-url {
+  .form-image-card-badge {
+    display: inline-block;
     font-size: 9px;
-    font-family: 'Roboto Mono', monospace;
-    color: $colorBlackTertiary;
-    width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    color: $colorPrimary;
+    background: rgba($colorPrimary, 0.1);
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-top: 3px;
     white-space: nowrap;
-    text-align: center;
-    margin-top: 2px;
-    line-height: 12px;
-    opacity: 0.8;
   }
 }
 

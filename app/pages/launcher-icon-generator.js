@@ -74,8 +74,7 @@ export class LauncherIconGenerator extends BaseGenerator {
           title: 'Foreground',
           maxFinalSize: { w: 720, h: 720 }, // max render size, for SVGs
           defaultValueTrim: 1,
-          defaultValuePadding: .25,
-          defaultValueClipart: 'android'
+          defaultValuePadding: .25
         }),
         new studio.ColorField('foreColor', {
           newGroup: true,

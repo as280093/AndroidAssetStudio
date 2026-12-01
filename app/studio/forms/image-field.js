@@ -35,6 +35,8 @@ const WEB_FONTS_API_KEY = 'AIzaSyCzONJUtzxRRszF7MyNLE_qGE8fsmwaNRk';
 const WEB_FONTS_API_URL = `https://www.googleapis.com/webfonts/v1/webfonts?key=${WEB_FONTS_API_KEY}&fields=items(family)`;
 const WEB_FONTS_CACHE_TIME = 60 * 60 * 1000; // 1 hour
 const FAVICON_ENGINE_URL = 'https://asset-studio-favicons.pixelman.workers.dev';
+const FAVICON_CACHE_KEY = 'assetStudioFaviconCache_v1';
+const FAVICON_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 
 
 /**
@@ -131,6 +133,16 @@ export class ImageField extends Field {
         })
         .appendTo(urlBarEl);
 
+    let urlClearBtn = $('<button>')
+        .addClass('form-image-url-clear-btn')
+        .attr({
+          type: 'button',
+          title: 'Clear URL',
+          'aria-label': 'Clear URL'
+        })
+        .html('<i class="material-icons">close</i>')
+        .appendTo(urlBarEl);
+
     let urlSearchBtn = $('<button>')
         .addClass('form-image-url-search-btn')
         .attr({
@@ -140,6 +152,14 @@ export class ImageField extends Field {
         .html('<i class="material-icons">arrow_forward</i>')
         .appendTo(urlBarEl);
 
+    let syncUrlBarState = () => {
+      let hasText = urlInputEl.val().trim().length > 0;
+      urlBarEl.toggleClass('has-value', hasText);
+      urlSearchBtn.prop('disabled', !hasText);
+    };
+
+    syncUrlBarState();
+
     let triggerFetch = () => {
       let val = urlInputEl.val().trim();
       if (val) {
@@ -147,11 +167,22 @@ export class ImageField extends Field {
       }
     };
 
+    urlInputEl.on('input', syncUrlBarState);
     urlSearchBtn.click(triggerFetch);
+    urlClearBtn.click(() => {
+      urlInputEl.val('');
+      syncUrlBarState();
+      this.fetchedImages_ = [];
+      this.renderImageInitialState_(urlInputEl);
+      urlInputEl.focus();
+    });
     urlInputEl.on('keydown', ev => {
       if (ev.key === 'Enter') {
         ev.preventDefault();
         triggerFetch();
+      } else if (ev.key === 'Escape' && urlInputEl.val().length > 0) {
+        ev.preventDefault();
+        urlClearBtn.trigger('click');
       }
     });
 
@@ -159,17 +190,55 @@ export class ImageField extends Field {
         .addClass('form-image-action-toolbar')
         .appendTo(imageParamsEl);
 
+    let toolbarLeftEl = $('<div>')
+        .addClass('form-image-toolbar-left')
+        .appendTo(actionToolbarEl);
+
     $('<button>')
         .addClass('form-image-upload-btn')
         .attr('type', 'button')
         .html('<i class="material-icons">file_upload</i> Upload image')
         .click(() => this.fileEl_.trigger('click'))
-        .appendTo(actionToolbarEl);
+        .appendTo(toolbarLeftEl);
 
     $('<span>')
         .addClass('form-image-drop-hint')
         .text('or drop file here')
+        .appendTo(toolbarLeftEl);
+
+    this.viewMode_ = 'grid';
+    try {
+      let savedView = localStorage.getItem('assetStudioIconViewMode');
+      if (savedView === 'card' || savedView === 'grid') {
+        this.viewMode_ = savedView;
+      }
+    } catch (e) {}
+
+    let viewToggleEl = $('<div>')
+        .addClass('form-image-view-toggle')
+        .html(`
+          <button type="button" class="view-toggle-btn ${this.viewMode_ === 'grid' ? 'is-active' : ''}" data-view="grid" title="Grid view">
+            <i class="material-icons">view_module</i>
+          </button>
+          <button type="button" class="view-toggle-btn ${this.viewMode_ === 'card' ? 'is-active' : ''}" data-view="card" title="Card view (detailed)">
+            <i class="material-icons">view_agenda</i>
+          </button>
+        `)
         .appendTo(actionToolbarEl);
+
+    viewToggleEl.find('.view-toggle-btn').click(ev => {
+      let mode = $(ev.currentTarget).attr('data-view');
+      if (mode === this.viewMode_) return;
+      this.viewMode_ = mode;
+      viewToggleEl.find('.view-toggle-btn').removeClass('is-active');
+      $(ev.currentTarget).addClass('is-active');
+      try {
+        localStorage.setItem('assetStudioIconViewMode', mode);
+      } catch (e) {}
+      if (this.fetchedImages_ && this.fetchedImages_.length > 0) {
+        this.renderImageGrid_(this.fetchedImages_);
+      }
+    });
 
     this.setupDropTarget_(imageParamsEl);
     this.setupDropTarget_(actionToolbarEl);
@@ -408,6 +477,12 @@ export class ImageField extends Field {
           this.loadClipart_(this.params_.defaultValueClipart);
         }
       }, 0);
+    } else {
+      setTimeout(() => {
+        if (!this.valueType_) {
+          this.setValueType_('image');
+        }
+      }, 0);
     }
   }
 
@@ -505,7 +580,7 @@ export class ImageField extends Field {
     this.imageStateEl_.find('.sample-chip').click(ev => {
       let domain = $(ev.currentTarget).data('domain');
       if (urlInputEl) {
-        urlInputEl.val(domain);
+        urlInputEl.val(domain).trigger('input');
       }
       this.fetchImagesFromUrl_(domain);
     });
@@ -546,10 +621,12 @@ export class ImageField extends Field {
     }
     if (!this.imageGridEl_ || !this.imageStateEl_) return;
     this.imageStateEl_.hide();
-    this.imageGridEl_.empty().show();
+    let isCardView = this.viewMode_ === 'card';
+    this.imageGridEl_.toggleClass('is-card-view', isCardView).empty().show();
 
     images.forEach((item, index) => {
       let sourceLabel = item.source || item.name || 'Icon';
+      let shortLabel = ImageField.shortSourceLabel(sourceLabel);
       let urlText = item.url || '';
       let shortUrl = urlText ? urlText.replace(/^https?:\/\//i, '') : '';
       let tooltipParts = [
@@ -577,35 +654,94 @@ export class ImageField extends Field {
           .attr('alt', sourceLabel)
           .appendTo(thumb);
 
-      $('<div>')
-          .addClass('form-image-card-name')
-          .text(sourceLabel)
-          .appendTo(card);
-
-      $('<div>')
-          .addClass('form-image-card-ratio')
-          .text(item.aspectRatioStr)
-          .appendTo(card);
-
-      if (item.sizeStr) {
-        $('<div>')
-            .addClass('form-image-card-size')
-            .text(item.sizeStr)
+      if (isCardView) {
+        let infoEl = $('<div>')
+            .addClass('form-image-card-info')
             .appendTo(card);
-      }
 
-      if (shortUrl) {
+        let topRow = $('<div>')
+            .addClass('form-image-card-top-row')
+            .appendTo(infoEl);
+
         $('<div>')
-            .addClass('form-image-card-url')
-            .text(shortUrl)
-            .appendTo(card);
-      }
+            .addClass('form-image-card-name')
+            .text(sourceLabel)
+            .appendTo(topRow);
 
-      if (index === 0) {
+        if (index === 0) {
+          $('<span>')
+              .addClass('form-image-card-badge')
+              .text('Best')
+              .appendTo(topRow);
+        }
+
+        let metaRow = $('<div>')
+            .addClass('form-image-card-meta-row')
+            .appendTo(infoEl);
+
         $('<span>')
-            .addClass('form-image-card-badge')
-            .text('Highest Quality')
+            .addClass('form-image-card-ratio')
+            .text(item.aspectRatioStr)
+            .appendTo(metaRow);
+
+        if (item.sizeStr) {
+          $('<span>')
+              .addClass('form-image-card-size')
+              .text(item.sizeStr)
+              .appendTo(metaRow);
+        }
+
+        if (shortUrl) {
+          let urlRow = $('<div>')
+              .addClass('form-image-card-url-row')
+              .appendTo(infoEl);
+
+          $('<span>')
+              .addClass('form-image-card-url')
+              .text(shortUrl)
+              .appendTo(urlRow);
+
+          $('<button>')
+              .addClass('form-image-card-copy-btn')
+              .attr({ type: 'button', title: 'Copy URL' })
+              .html('<i class="material-icons">content_copy</i>')
+              .click(ev => {
+                ev.stopPropagation();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(urlText).catch(() => {});
+                }
+                let btn = $(ev.currentTarget);
+                btn.html('<i class="material-icons">check</i>').addClass('is-copied');
+                setTimeout(() => {
+                  btn.html('<i class="material-icons">content_copy</i>').removeClass('is-copied');
+                }, 1200);
+              })
+              .appendTo(urlRow);
+        }
+      } else {
+        $('<div>')
+            .addClass('form-image-card-name')
+            .text(shortLabel)
             .appendTo(card);
+
+        $('<div>')
+            .addClass('form-image-card-ratio')
+            .text(item.aspectRatioStr)
+            .appendTo(card);
+
+        if (item.sizeStr) {
+          $('<div>')
+              .addClass('form-image-card-size')
+              .text(item.sizeStr)
+              .appendTo(card);
+        }
+
+        if (index === 0) {
+          $('<span>')
+              .addClass('form-image-card-badge')
+              .text('Best')
+              .appendTo(card);
+        }
       }
 
       card.click(() => this.selectFetchedImage_(item));
@@ -651,12 +787,10 @@ export class ImageField extends Field {
     }
 
     let hostname = parsedUrl.hostname;
-
-    this.renderImageLoadingState_(hostname);
-
     let isDirectImage = /\.(png|jpe?g|svg|webp|ico|gif)(\?.*)?$/i.test(parsedUrl.pathname);
 
     if (isDirectImage) {
+      this.renderImageLoadingState_(hostname);
       let name = parsedUrl.pathname.split('/').pop() || 'Direct Image';
       ImageField.processCandidateUrls([{ name, source: 'Direct URL', url: input }]).then(loadedImages => {
         if (!loadedImages || loadedImages.length === 0) {
@@ -672,6 +806,17 @@ export class ImageField extends Field {
       return;
     }
 
+    let cacheKey = parsedUrl.origin + parsedUrl.pathname;
+    let cached = ImageField.getCachedFavicons(cacheKey);
+    if (cached && cached.length > 0) {
+      this.fetchedImages_ = cached;
+      this.renderImageGrid_(cached);
+      this.selectFetchedImage_(cached[0]);
+      return;
+    }
+
+    this.renderImageLoadingState_(hostname);
+
     try {
       let engineUrl = `${FAVICON_ENGINE_URL}/?url=${encodeURIComponent(input)}`;
       let res = await ImageField.fetchWithTimeout(engineUrl, {}, 12000);
@@ -681,7 +826,7 @@ export class ImageField extends Field {
           let loadedImages = await Promise.all(data.icons.map(async icon => {
             let dataUri = icon.dataUri;
             if (!dataUri && icon.proxyUrl) {
-              let fetched = await ImageField.fetchAsDataUri(icon.proxyUrl, false);
+              let fetched = await ImageField.fetchAsDataUri(icon.proxyUrl, true);
               if (fetched) dataUri = fetched.dataUri;
             }
             if (!dataUri) return null;
@@ -726,6 +871,7 @@ export class ImageField extends Field {
           loadedImages = loadedImages.filter(Boolean);
           if (loadedImages.length > 0) {
             loadedImages.sort((a, b) => b.qualityScore - a.qualityScore);
+            ImageField.setCachedFavicons(cacheKey, loadedImages);
             this.fetchedImages_ = loadedImages;
             this.renderImageGrid_(loadedImages);
             this.selectFetchedImage_(loadedImages[0]);
@@ -735,13 +881,12 @@ export class ImageField extends Field {
       }
     } catch (e) {}
 
-    // Fallback: Google Icons only
+    // Fallback: Google Icons only (routed via Worker /proxy)
     try {
       let googleFallback = await ImageField.processCandidateUrls([{
         name: 'Google Icons',
         source: 'Google Icons',
         url: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=256`,
-        type: 'google-s2',
         preferProxy: true
       }]);
       if (googleFallback && googleFallback.length > 0) {
@@ -923,7 +1068,9 @@ export class ImageField extends Field {
                 this.notifyChanged_(this.getValue(), this.lastNotifiedValue_);
               });
         }).catch(e => {
-          console.error('Error: ' + e);
+          if (e !== 'no uri') {
+            console.error('Error: ' + e);
+          }
           this.rendering_ = false;
           this.notifyChanged_(this.getValue(), this.lastNotifiedValue_);
         });
@@ -1122,151 +1269,47 @@ ImageField.loadImageFromFileList = function(fileList) {
 
 ImageField.isValidFile_ = file => !!file.type.toLowerCase().match(/^image\//);
 
-ImageField.GOOGLE_FALLBACK_GLOBE_BYTES = 726;
-
-ImageField.getApexDomain = function(hostname) {
-  if (!hostname) return '';
-  let parts = hostname.toLowerCase().split('.');
-  if (parts.length <= 2) return hostname;
-  let secondLast = parts[parts.length - 2];
-  if (['co', 'com', 'org', 'net', 'edu', 'gov'].includes(secondLast) && parts.length > 2) {
-    return parts.slice(-3).join('.');
-  }
-  return parts.slice(-2).join('.');
+ImageField.shortSourceLabel = function(source) {
+  if (!source) return 'Icon';
+  let m = source.match(/rel="([^"]+)"/i);
+  if (m) return m[1];
+  if (source.startsWith('/')) return source.slice(1);
+  return source;
 };
 
-ImageField.resolveUrl = function(relativeUrl, baseUrl) {
-  if (!relativeUrl) return null;
-  let trimmed = String(relativeUrl).trim();
-  if (!trimmed) return null;
-  if (trimmed.startsWith('data:')) return trimmed;
-  if (trimmed.startsWith('//')) {
-    let proto = baseUrl && baseUrl.startsWith('http:') ? 'http:' : 'https:';
-    return proto + trimmed;
-  }
+ImageField.getCachedFavicons = function(cacheKey) {
   try {
-    return new URL(trimmed, baseUrl).href;
+    let raw = localStorage.getItem(FAVICON_CACHE_KEY);
+    if (!raw) return null;
+    let store = JSON.parse(raw);
+    let entry = store[cacheKey];
+    if (!entry || !entry.ts || !Array.isArray(entry.icons)) return null;
+    if (Date.now() - entry.ts > FAVICON_CACHE_TTL_MS) {
+      delete store[cacheKey];
+      localStorage.setItem(FAVICON_CACHE_KEY, JSON.stringify(store));
+      return null;
+    }
+    return entry.icons;
   } catch (e) {
     return null;
   }
 };
 
-ImageField.parseHtmlHead = function(htmlText, baseUrl) {
-  let icons = [];
-  if (!htmlText || typeof htmlText !== 'string' || htmlText.length < 40) return icons;
-
-  let docBase = baseUrl;
-  let baseMatch = htmlText.match(/<base\s+[^>]*href=["']([^"']+)["']/i);
-  if (baseMatch && baseMatch[1]) {
-    docBase = ImageField.resolveUrl(baseMatch[1], baseUrl) || baseUrl;
-  }
-
-  // Standard <link> icon and manifest tags only (no og:image / twitter:image / ms tiles)
-  let linkRegex = /<link\s+([^>]+)>/gi;
-  let match;
-  while ((match = linkRegex.exec(htmlText)) !== null) {
-    let attrsStr = match[1];
-    let relMatch = attrsStr.match(/rel=["']([^"']+)["']/i);
-    let hrefMatch = attrsStr.match(/href=["']([^"']+)["']/i);
-    if (!relMatch || !hrefMatch) continue;
-
-    let relRaw = relMatch[1].trim().toLowerCase();
-    let relTokens = relRaw.split(/\s+/);
-    let rawHref = hrefMatch[1];
-    let resolved = ImageField.resolveUrl(rawHref, docBase);
-    if (!resolved) continue;
-
-    let sizesMatch = attrsStr.match(/sizes=["']([^"']+)["']/i);
-    let sizesStr = sizesMatch ? sizesMatch[1] : '';
-
-    if (relTokens.includes('manifest')) {
-      icons.push({ name: 'Web App Manifest', source: '<link rel="manifest">', url: resolved, type: 'manifest' });
-    } else if (relTokens.includes('mask-icon')) {
-      icons.push({ name: '<link rel="mask-icon">', source: '<link rel="mask-icon">', url: resolved, type: 'mask-icon', sizes: sizesStr });
-    } else if (relTokens.includes('fluid-icon')) {
-      icons.push({ name: '<link rel="fluid-icon">', source: '<link rel="fluid-icon">', url: resolved, type: 'fluid-icon', sizes: sizesStr });
-    } else if (relTokens.includes('apple-touch-icon-precomposed')) {
-      icons.push({ name: '<link rel="apple-touch-icon-precomposed">', source: '<link rel="apple-touch-icon-precomposed">', url: resolved, type: 'apple-touch-icon', sizes: sizesStr });
-    } else if (relTokens.includes('apple-touch-icon')) {
-      icons.push({ name: '<link rel="apple-touch-icon">', source: '<link rel="apple-touch-icon">', url: resolved, type: 'apple-touch-icon', sizes: sizesStr });
-    } else if (relTokens.includes('icon')) {
-      let relLabel = relRaw.includes('alternate') ? '<link rel="alternate icon">'
-          : (relRaw.includes('shortcut') ? '<link rel="shortcut icon">' : '<link rel="icon">');
-      icons.push({ name: relLabel, source: relLabel, url: resolved, type: 'icon', sizes: sizesStr });
-    }
-  }
-
-  return icons;
-};
-
-ImageField.parseManifestJson = function(manifestText, manifestUrl) {
-  let icons = [];
+ImageField.setCachedFavicons = function(cacheKey, icons) {
   try {
-    let data = JSON.parse(manifestText);
-    if (Array.isArray(data.icons)) {
-      // Prioritize purpose: "any" over "maskable"
-      let sorted = [...data.icons].sort((a, b) => {
-        let aAny = (a.purpose || 'any').includes('any');
-        let bAny = (b.purpose || 'any').includes('any');
-        if (aAny && !bAny) return -1;
-        if (!aAny && bAny) return 1;
-        return 0;
-      });
-      for (let icon of sorted) {
-        if (!icon.src) continue;
-        let resolved = ImageField.resolveUrl(icon.src, manifestUrl);
-        if (resolved) {
-          icons.push({ name: 'manifest', source: 'manifest', url: resolved, type: 'manifest-icon', sizes: icon.sizes });
-        }
+    let raw = localStorage.getItem(FAVICON_CACHE_KEY);
+    let store = raw ? JSON.parse(raw) : {};
+    store[cacheKey] = { ts: Date.now(), icons };
+    // Keep at most 12 most recent entries to avoid localStorage quota issues
+    let keys = Object.keys(store);
+    if (keys.length > 12) {
+      keys.sort((a, b) => (store[a].ts || 0) - (store[b].ts || 0));
+      while (keys.length > 12) {
+        delete store[keys.shift()];
       }
     }
+    localStorage.setItem(FAVICON_CACHE_KEY, JSON.stringify(store));
   } catch (e) {}
-  return icons;
-};
-
-ImageField.parseIcoFrames = function(arrayBuffer) {
-  if (!arrayBuffer || arrayBuffer.byteLength < 6) return null;
-  let view = new DataView(arrayBuffer);
-  let reserved = view.getUint16(0, true);
-  let type = view.getUint16(2, true);
-  let count = view.getUint16(4, true);
-  if (reserved !== 0 || type !== 1 || count === 0) return null;
-
-  let entries = [];
-  for (let i = 0; i < count; i++) {
-    let offset = 6 + i * 16;
-    if (offset + 16 > arrayBuffer.byteLength) break;
-    let w = view.getUint8(offset) || 256;
-    let h = view.getUint8(offset + 1) || 256;
-    let bpp = view.getUint16(offset + 6, true);
-    let size = view.getUint32(offset + 8, true);
-    let imgOffset = view.getUint32(offset + 12, true);
-
-    let isPng = false;
-    if (imgOffset + 8 <= arrayBuffer.byteLength) {
-      let u8 = new Uint8Array(arrayBuffer, imgOffset, 8);
-      if (u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4E && u8[3] === 0x47) {
-        isPng = true;
-      }
-    }
-    entries.push({ w, h, bpp, size, imgOffset, isPng });
-  }
-  return entries;
-};
-
-ImageField.isSoft404 = function(blob, previewText) {
-  if (!blob) return true;
-  let type = (blob.type || '').toLowerCase();
-  if (type.includes('text/html') || type.includes('text/plain')) {
-    return true;
-  }
-  if (previewText) {
-    let lower = previewText.toLowerCase().trim();
-    if (lower.startsWith('<!doctype') || lower.startsWith('<html') || lower.startsWith('<head')) {
-      return true;
-    }
-  }
-  return false;
 };
 
 ImageField.fetchWithTimeout = function(url, options = {}, timeoutMs = 3500) {
@@ -1282,36 +1325,6 @@ ImageField.fetchWithTimeout = function(url, options = {}, timeoutMs = 3500) {
       clearTimeout(id);
       throw err;
     });
-};
-
-ImageField.fetchTextViaProxies = async function(url) {
-  try {
-    let targetOrigin = new URL(url).origin;
-    if (targetOrigin === location.origin) {
-      let res = await ImageField.fetchWithTimeout(url, {}, 3000);
-      if (res.ok) {
-        let text = await res.text();
-        if (text && text.length > 20) return text;
-      }
-    }
-  } catch (e) {}
-
-  let proxies = [
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
-    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`
-  ];
-
-  for (let proxyUrl of proxies) {
-    try {
-      let res = await ImageField.fetchWithTimeout(proxyUrl, {}, 4500);
-      if (res.ok) {
-        let text = await res.text();
-        if (text && text.length > 20) return text;
-      }
-    } catch (e) {}
-  }
-
-  return null;
 };
 
 ImageField.formatBytes = function(bytes) {
@@ -1340,7 +1353,7 @@ ImageField.processCandidateUrls = function(candidates) {
     return ImageField.fetchAsDataUri(candidate.url, !!candidate.preferProxy).then(fetched => {
       if (!fetched || !fetched.dataUri) return null;
 
-      let { dataUri, sizeBytes, format, icoSizesStr } = fetched;
+      let { dataUri, sizeBytes, format } = fetched;
       let uriKey = dataUri.substring(0, 120) + ':' + dataUri.length;
       if (seenHashes.has(uriKey)) return null;
       seenHashes.add(uriKey);
@@ -1351,17 +1364,14 @@ ImageField.processCandidateUrls = function(candidates) {
         let width = img.naturalWidth || candidate.w || 0;
         let height = img.naturalHeight || candidate.h || 0;
 
-        // Skip micro-tracking pixels or broken icons
         if (width < 16 || height < 16) return null;
-
-        // Detect Google S2 fallback generic 16x16 globe
         if ((candidate.url || '').includes('google.com/s2/favicons') && width === 16 && height === 16) {
           return null;
         }
 
         let aspectRatioStr = isSvg
           ? (width && height ? `SVG · ${width}×${height}` : 'SVG · scalable')
-          : (icoSizesStr ? `ICO · ${icoSizesStr}` : `${format} · ${width}×${height}`);
+          : `${format} · ${width}×${height}`;
 
         let qualityScore = ImageField.computeQualityScore(width, height, isSvg);
 
@@ -1392,67 +1402,40 @@ ImageField.fetchAsDataUri = async function(url, preferProxy = false) {
     return {
       dataUri: url,
       sizeBytes: Math.round(url.length * 0.75),
-      format: ImageField.detectFormat(url, '', url),
-      icoSizesStr: ''
+      format: ImageField.detectFormat(url, '', url)
     };
   }
 
-  // 1. Try direct fetch with CORS first unless preferProxy is set (e.g. Google S2)
+  let targetUrl = preferProxy
+    ? `${FAVICON_ENGINE_URL}/proxy?url=${encodeURIComponent(url)}`
+    : url;
+
+  try {
+    let res = await ImageField.fetchWithTimeout(targetUrl, { mode: 'cors' }, 4500);
+    if (res.ok) {
+      let blob = await res.blob();
+      if (blob.size > 0 && blob.size !== 726) {
+        let dataUri = await ImageField.blobToDataUri(blob);
+        let format = ImageField.detectFormat(url, blob.type, dataUri);
+        return { dataUri, sizeBytes: blob.size, format };
+      }
+    }
+  } catch (e) {}
+
   if (!preferProxy) {
     try {
-      let res = await ImageField.fetchWithTimeout(url, { mode: 'cors' }, 3000);
-      if (res.ok) {
-        let blob = await res.blob();
-        if (blob.size > 0 && blob.size !== ImageField.GOOGLE_FALLBACK_GLOBE_BYTES) {
-          let headSlice = await blob.slice(0, 100).text();
-          if (!ImageField.isSoft404(blob, headSlice)) {
-            let format = ImageField.detectFormat(url, blob.type, '');
-            let icoSizesStr = '';
-            let dataUri;
-            if (format === 'ICO') {
-              let ab = await blob.arrayBuffer();
-              let frames = ImageField.parseIcoFrames(ab);
-              if (frames && frames.length > 0) {
-                let uniqueDims = [];
-                frames.forEach(f => {
-                  let d = `${f.w}×${f.h}`;
-                  if (!uniqueDims.includes(d)) uniqueDims.push(d);
-                });
-                icoSizesStr = uniqueDims.join(', ');
-                let largest = frames.reduce((prev, curr) => (curr.w * curr.h > prev.w * prev.h) ? curr : prev, frames[0]);
-                if (largest.isPng) {
-                  let pngSlice = ab.slice(largest.imgOffset, largest.imgOffset + largest.size);
-                  let pngBlob = new Blob([pngSlice], { type: 'image/png' });
-                  dataUri = await ImageField.blobToDataUri(pngBlob);
-                }
-              }
-            }
-            if (!dataUri) {
-              dataUri = await ImageField.blobToDataUri(blob);
-            }
-            return { dataUri, sizeBytes: blob.size, format, icoSizesStr };
-          }
+      let proxyUrl = `${FAVICON_ENGINE_URL}/proxy?url=${encodeURIComponent(url)}`;
+      let res2 = await ImageField.fetchWithTimeout(proxyUrl, {}, 4500);
+      if (res2.ok) {
+        let blob2 = await res2.blob();
+        if (blob2.size > 0 && blob2.size !== 726) {
+          let dataUri = await ImageField.blobToDataUri(blob2);
+          let format = ImageField.detectFormat(url, blob2.type, dataUri);
+          return { dataUri, sizeBytes: blob2.size, format };
         }
       }
     } catch (e) {}
   }
-
-  // 2. Fall back to wsrv.nl universal CORS image proxy
-  try {
-    let proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(url)}`;
-    let res2 = await ImageField.fetchWithTimeout(proxyUrl, {}, 3500);
-    if (res2.ok) {
-      let blob2 = await res2.blob();
-      if (blob2.size > 0 && blob2.size !== ImageField.GOOGLE_FALLBACK_GLOBE_BYTES) {
-        let headSlice2 = await blob2.slice(0, 100).text();
-        if (!ImageField.isSoft404(blob2, headSlice2)) {
-          let dataUri = await ImageField.blobToDataUri(blob2);
-          let format = ImageField.detectFormat(url, blob2.type, dataUri);
-          return { dataUri, sizeBytes: blob2.size, format, icoSizesStr: '' };
-        }
-      }
-    }
-  } catch (e) {}
 
   return null;
 };

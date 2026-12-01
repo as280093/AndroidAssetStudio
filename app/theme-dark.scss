@@ -234,6 +234,15 @@ html[data-theme="dark"] {
       }
     }
 
+    .form-image-url-clear-btn {
+      color: rgba(255, 255, 255, 0.45);
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+      }
+    }
+
     .form-image-url-search-btn {
       color: #90caf9;
 
@@ -271,6 +280,25 @@ html[data-theme="dark"] {
       font-size: 11px;
       user-select: none;
     }
+
+    .form-image-view-toggle {
+      background-color: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.1);
+
+      .view-toggle-btn {
+        color: rgba(255, 255, 255, 0.45);
+
+        &:hover {
+          color: #ffffff;
+        }
+
+        &.is-active {
+          background-color: #333333;
+          color: #90caf9;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+        }
+      }
+    }
   }
 
   .form-image-results-container {
@@ -304,6 +332,24 @@ html[data-theme="dark"] {
     .form-image-card-size,
     .form-image-card-url {
       color: rgba(255, 255, 255, 0.5);
+    }
+
+    .form-image-card-badge {
+      color: #90caf9;
+      background-color: rgba(144, 202, 249, 0.15);
+    }
+
+    .form-image-card-copy-btn {
+      color: rgba(255, 255, 255, 0.5);
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+      }
+
+      &.is-copied {
+        color: #81c784;
+      }
     }
   }
 
